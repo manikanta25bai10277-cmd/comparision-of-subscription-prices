@@ -1,0 +1,49 @@
+import os
+from datetime import datetime
+
+class FileNamer:
+    def __init__(self, base_dir="output", counter_start=1):
+        self.base_dir = base_dir
+        self.counter = counter_start
+    
+        os.makedirs(self.base_dir, exist_ok=True)#r1 
+
+    def generate_filename(self, template: str, metadata: dict) -> str:
+        today_str = datetime.now().strftime("%Y%m%d")
+        metadata = metadata.copy()
+        metadata["date"] = today_str
+        metadata["counter"] = f"{self.counter:03d}"  
+        try:
+            filename = template.format(**metadata)#mat
+        except KeyError as e:
+            raise KeyError(f"Missing metadata key in template: {e}")
+    
+        full_path = os.path.join(self.base_dir, filename)
+    
+        self.counter += 1
+        
+        return full_path
+#no
+    def create_file(self, path: str, content: str = ""):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(content)
+
+
+if __name__ == "__main__":
+    namer = FileNamer(base_dir="output_files", counter_start=1)
+    template = "{project}{type}{author}{date}{counter}.txt"
+    metadata_list = [
+        {"project": "PRJ001", "type": "Report", "author": "Manikanta"},
+        {"project": "PRJ001", "type": "Summary", "author": "Manikanta"},
+        {"project": "PRJ002", "type": "Analysis", "author": "Ravi"},
+    ]
+
+    print("Generated Filenames:\n")
+
+    for meta in metadata_list:
+        file_path = namer.generate_filename(template, meta)
+        content = f"This is a simulated file for {meta['project']} ({meta['type']})."
+        namer.create_file(file_path, content)
+        print(file_path)
+
+    print("\nFiles created inside the 'output_files' folder.")
